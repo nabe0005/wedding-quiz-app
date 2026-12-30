@@ -360,6 +360,23 @@ function playGeneration(src, prompt, myBuild) {
 const RANK_LIST_STEP_MS = 500;                 // 4位以下を1人ずつ出す間隔
 const RANK_SUSPENSE_MS = { 3: 2500, 2: 3000, 1: 4500 };  // 「第○位は…」から発表までのため
 const RANK_LIST_MAX = 7;                       // 右側に出す4位以下の人数
+const PODIUM_CROWD = 6;                        // 1〜3位の合計がこの人数を超えたら、4位以下を出さず横幅いっぱいに使う
+
+// 人数が多い順位ほどカードを高くする
+function podiumGrow(g) {
+  return Math.max(g.rank === 1 ? 1.45 : 1, Math.min(6, g.people.length / 4));
+}
+
+// カードに名前が収まるまで文字を小さくする（同点で人数が多いとき用）
+function fitPodiumNames(card) {
+  const names = card.querySelector('.podium-names');
+  names.style.fontSize = '';
+  let size = parseFloat(getComputedStyle(names).fontSize) / window.innerHeight * 100;
+  while (size > 2 && names.offsetHeight > card.clientHeight * 0.92) {
+    size -= 0.2;
+    names.style.fontSize = size + 'vh';
+  }
+}
 
 async function buildRanking() {
   stageBody.innerHTML = '<h1 class="stage-title">正解ランキング <span class="rank-announce" id="rankAnnounce"></span></h1><div class="rank-layout" id="rankLayout"></div>';
@@ -376,12 +393,14 @@ async function buildRanking() {
   const podium = [1, 2, 3]
     .map(rank => ({ rank, people: rows.filter(r => r.rank === rank) }))
     .filter(g => g.people.length);
-  const list = rows.filter(r => r.rank > 3).slice(0, RANK_LIST_MAX);
+  const crowded = podium.reduce((n, g) => n + g.people.length, 0) > PODIUM_CROWD;
+  const list = crowded ? [] : rows.filter(r => r.rank > 3).slice(0, RANK_LIST_MAX);
+  layout.classList.toggle('is-crowded', crowded);
 
   layout.innerHTML = `
     <div class="podium">
       ${podium.map(g => `
-        <div class="podium-card rank-${g.rank}" id="pod-${g.rank}">
+        <div class="podium-card rank-${g.rank}" id="pod-${g.rank}" style="flex-grow:${podiumGrow(g)}">
           <span class="podium-medal">${g.rank}</span>
           <span class="podium-label">第${g.rank}位</span>
           <span class="podium-names">？？？</span>
@@ -401,8 +420,13 @@ async function buildRanking() {
     const card = document.getElementById(`pod-${g.rank}`);
     card.classList.remove('is-suspense');
     card.classList.add('is-revealed');
-    card.querySelector('.podium-names').textContent = g.people.map(p => p.nickname).join('・');
+    // 同点の人は全員を1人ずつ区切って出す
+    card.querySelector('.podium-names').innerHTML = g.people.length === 1
+      ? escapeHtml(g.people[0].nickname)
+      : g.people.map(p => `<span class="podium-name">${escapeHtml(p.nickname)}</span>`).join('');
     card.querySelector('.podium-score').textContent = `${g.people[0].score}点`;
+    card.classList.toggle('is-tie', g.people.length > 1);
+    fitPodiumNames(card);
   };
   const items = [...layout.querySelectorAll('.rank-list li')];
 

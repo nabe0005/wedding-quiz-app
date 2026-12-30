@@ -121,7 +121,9 @@ body.screen-page { overflow: hidden; height: 100vh; }
 }
 @keyframes announcePulse { 50% { transform: scale(1.08); } }
 
-.rank-layout { flex: 1; min-height: 0; margin-top: 2.4vh; display: grid; grid-template-columns: 1.55fr 1fr; gap: 3vw; }
+.rank-layout { flex: 1; min-height: 0; margin-top: 2.4vh; display: grid; grid-template-columns: 1.55fr 1fr; grid-template-rows: minmax(0, 1fr); gap: 3vw; }
+.rank-layout.is-crowded { grid-template-columns: 1fr; }
+.rank-layout.is-crowded .rank-list { display: none; }
 
 /* 1〜3位：大きなカード。1位が一番大きい */
 .podium { display: flex; flex-direction: column; gap: 2.4vh; min-height: 0; }
@@ -149,6 +151,9 @@ body.screen-page { overflow: hidden; height: 100vh; }
 .podium-card.rank-1 .podium-label { font-size: 4.4vh; }
 .podium-names { flex: 1; min-width: 0; font-size: 5vh; line-height: 1.25; overflow-wrap: anywhere; }
 .podium-card.rank-1 .podium-names { font-size: 7vh; }
+/* 同点で複数人いるときは、名前を1人ずつ白い札にして並べる */
+.podium-card.is-tie.is-revealed .podium-names { display: flex; flex-wrap: wrap; gap: 0.25em 0.35em; }
+.podium-name { background: rgba(255, 255, 255, 0.85); border: 0.3vh solid var(--ink); border-radius: 0.4em; padding: 0 0.4em; max-width: 100%; }
 .podium-score { flex: none; font-size: 4vh; color: var(--pink-deep); }
 .podium-card.rank-1 .podium-score { font-size: 5vh; }
 
